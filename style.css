@@ -166,6 +166,23 @@ body {
   transition: width 0.08s linear;
 }
 
+.battery-bar {
+  width: 64px;
+  height: 12px;
+  background: #23160d;
+  border: 1.5px solid var(--brass-mid);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.battery-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #e08b38, #7be088);
+  transition: width 0.08s linear;
+}
+
 .overlay {
   position: absolute;
   inset: 0;

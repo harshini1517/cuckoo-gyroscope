@@ -5,6 +5,8 @@
   const hud = document.getElementById("hud");
   const scoreValue = document.getElementById("scoreValue");
   const balanceFill = document.getElementById("balanceFill");
+  const battery1Fill = document.getElementById("battery1Fill");
+  const battery2Fill = document.getElementById("battery2Fill");
   const menuOverlay = document.getElementById("menuOverlay");
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
@@ -106,6 +108,10 @@
     accel: 1450,
     maxSpeed: 320,
     facing: 1,
+    dashTimer: 0,
+    battery1: 100,
+    battery2: 100,
+    dashCost: 40,
   };
 
   const game = {
@@ -178,8 +184,13 @@
     player.vx = 0;
     player.vy = 0;
     player.facing = 1;
+    player.dashTimer = 0;
+    player.battery1 = 100;
+    player.battery2 = 100;
     scoreValue.textContent = "0";
     balanceFill.style.width = "100%";
+    battery1Fill.style.width = "100%";
+    battery2Fill.style.width = "100%";
   }
 
   function setState(nextState) {
@@ -230,24 +241,38 @@
       return;
     }
 
-    // Smooth 4-directional player movement
+    // Smooth 4-directional player movement + high-speed dash
     const moveX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     const moveY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
 
     if (moveX !== 0) player.facing = moveX;
 
-    player.vx += moveX * player.accel * dt;
-    player.vy += moveY * player.accel * dt;
+    if (player.dashTimer > 0) {
+      player.dashTimer -= dt;
+    } else {
+      player.vx += moveX * player.accel * dt;
+      player.vy += moveY * player.accel * dt;
 
-    const damping = Math.pow(0.0015, dt);
-    if (moveX === 0) player.vx *= damping;
-    if (moveY === 0) player.vy *= damping;
+      const damping = Math.pow(0.0015, dt);
+      if (moveX === 0) player.vx *= damping;
+      if (moveY === 0) player.vy *= damping;
 
-    const speed = Math.hypot(player.vx, player.vy);
-    if (speed > player.maxSpeed) {
-      player.vx = (player.vx / speed) * player.maxSpeed;
-      player.vy = (player.vy / speed) * player.maxSpeed;
+      const speed = Math.hypot(player.vx, player.vy);
+      if (speed > player.maxSpeed) {
+        player.vx = (player.vx / speed) * player.maxSpeed;
+        player.vy = (player.vy / speed) * player.maxSpeed;
+      }
+
+      // Slowly recharge batteries when not dashing
+      if (player.battery1 < 100) {
+        player.battery1 = Math.min(100, player.battery1 + 8 * dt);
+      } else if (player.battery2 < 100) {
+        player.battery2 = Math.min(100, player.battery2 + 8 * dt);
+      }
     }
+
+    battery1Fill.style.width = `${Math.round(player.battery1)}%`;
+    battery2Fill.style.width = `${Math.round(player.battery2)}%`;
 
     player.x += player.vx * dt;
     player.y += player.vy * dt;
@@ -1035,6 +1060,35 @@
 
   window.addEventListener("resize", resizeCanvas);
 
+  function triggerDash() {
+    if (gameState !== STATE.PLAYING || player.dashTimer > 0) return;
+    const totalEnergy = player.battery1 + player.battery2;
+    if (totalEnergy < player.dashCost) return; // Prevent dashing when energy is unavailable
+
+    let remaining = player.dashCost;
+    if (player.battery2 >= remaining) {
+      player.battery2 -= remaining;
+    } else {
+      remaining -= player.battery2;
+      player.battery2 = 0;
+      player.battery1 = Math.max(0, player.battery1 - remaining);
+    }
+
+    const dirX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const dirY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+    const len = Math.hypot(dirX, dirY);
+    const dashSpeed = 680;
+    if (len > 0) {
+      player.vx = (dirX / len) * dashSpeed;
+      player.vy = (dirY / len) * dashSpeed;
+    } else {
+      player.vx = player.facing * dashSpeed;
+      player.vy = 0;
+    }
+    player.dashTimer = 0.18;
+    playChimeSound(740, 0.15);
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
@@ -1044,6 +1098,10 @@
     if (e.key === "e" || e.key === "E") keys.outerRight = true;
     if (e.key === "z" || e.key === "Z") keys.innerLeft = true;
     if (e.key === "c" || e.key === "C") keys.innerRight = true;
+    if (e.key === "Shift" || e.key === " ") {
+      e.preventDefault();
+      triggerDash();
+    }
     if ((e.key === "p" || e.key === "P") && (gameState === STATE.PLAYING || gameState === STATE.PAUSED)) {
       setState(gameState === STATE.PLAYING ? STATE.PAUSED : STATE.PAUSED === gameState ? STATE.PLAYING : STATE.PAUSED);
     }
