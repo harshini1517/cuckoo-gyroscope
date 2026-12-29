@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuckoo Gyroscope — Clockmaker's Attic</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="attic-frame">
+    <header class="game-header">
+      <div class="brass-plate">
+        <span class="rivet left"></span>
+        <h1 class="game-title">Cuckoo Gyroscope</h1>
+        <p class="game-subtitle">The Clockmaker's Attic</p>
+        <span class="rivet right"></span>
+      </div>
+    </header>
+
+    <main class="game-stage">
+      <canvas id="gameCanvas" aria-label="Cuckoo Gyroscope Game Canvas"></canvas>
+
+      <!-- HUD Overlay -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-badge">
+          <span class="hud-label">Chimes</span>
+          <span id="scoreValue" class="hud-value">0</span>
+        </div>
+        <div class="hud-badge">
+          <span class="hud-label">Balance</span>
+          <div class="balance-bar">
+            <div id="balanceFill" class="balance-fill"></div>
+          </div>
+        </div>
+        <button id="pauseBtn" class="brass-btn small" type="button" title="Pause (P)">Pause</button>
+      </div>
+
+      <!-- Initial / Menu Overlay -->
+      <div id="menuOverlay" class="overlay">
+        <div class="parchment-card">
+          <h2>Wind the Gyroscope</h2>
+          <p class="story-text">
+            High in the dusty clockmaker's attic, the brass cuckoo must stay balanced
+            atop the spinning gyroscope. Catch golden chimes and steady the tilt!
+          </p>
+          <div class="controls-hint">
+            <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to Tilt</span>
+            <span><kbd>P</kbd> to Pause</span>
+          </div>
+          <button id="startBtn" class="brass-btn primary" type="button">Start Winding</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="parchment-card">
+          <h2>Clockwork Paused</h2>
+          <p class="story-text">The pendulum rests for a moment.</p>
+          <div class="btn-row">
+            <button id="resumeBtn" class="brass-btn primary" type="button">Resume</button>
+            <button id="restartFromPauseBtn" class="brass-btn" type="button">Restart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="overlay hidden">
+        <div class="parchment-card">
+          <h2>Spring Unwound!</h2>
+          <p class="story-text">The cuckoo tumbled into the sawdust.</p>
+          <p class="final-score">Chimes Collected: <strong id="finalScore">0</strong></p>
+          <button id="restartBtn" class="brass-btn primary" type="button">Wind Again</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
