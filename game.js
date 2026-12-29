@@ -226,46 +226,98 @@
   function drawAtticBackground() {
     // Warm timber wall gradient
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, "#2b1b11");
-    bgGrad.addColorStop(0.55, "#21140d");
-    bgGrad.addColorStop(1, "#160d08");
+    bgGrad.addColorStop(0, "#23150d");
+    bgGrad.addColorStop(0.55, "#2b1a10");
+    bgGrad.addColorStop(1, "#150c07");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle vertical wood planks
-    ctx.strokeStyle = "rgba(15, 8, 4, 0.45)";
-    ctx.lineWidth = 2;
-    const plankW = 72;
-    for (let x = plankW; x < width; x += plankW) {
+    // Vertical wood planks with subtle alternating tones & grain
+    const plankW = 68;
+    for (let i = 0, x = 0; x < width; i++, x += plankW) {
+      ctx.fillStyle = i % 2 === 0 ? "rgba(255, 210, 160, 0.025)" : "rgba(0, 0, 0, 0.08)";
+      ctx.fillRect(x, 0, plankW, height);
+      ctx.strokeStyle = "rgba(12, 6, 3, 0.55)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, height);
       ctx.stroke();
     }
 
-    // Round attic window with soft lantern/moonlight glow
-    const winX = width * 0.5;
-    const winY = height * 0.26;
-    const winR = Math.min(width, height) * 0.16;
+    // Sloped attic roof rafters
+    ctx.fillStyle = "#1b0f08";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(width * 0.24, 0);
+    ctx.lineTo(0, height * 0.26);
+    ctx.closePath();
+    ctx.fill();
 
-    const glow = ctx.createRadialGradient(winX, winY, winR * 0.2, winX, winY, winR * 2.5);
-    glow.addColorStop(0, "rgba(255, 214, 130, 0.26)");
-    glow.addColorStop(1, "rgba(255, 214, 130, 0)");
+    ctx.beginPath();
+    ctx.moveTo(width, 0);
+    ctx.lineTo(width * 0.76, 0);
+    ctx.lineTo(width, height * 0.26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Top horizontal beam
+    ctx.fillStyle = "#3a2315";
+    ctx.fillRect(0, 0, width, 18);
+    ctx.fillStyle = "#563622";
+    ctx.fillRect(0, 16, width, 4);
+
+    // Round attic window with night sky, moon & light rays
+    const winX = width * 0.5;
+    const winY = height * 0.25;
+    const winR = Math.min(width, height) * 0.155;
+
+    const glow = ctx.createRadialGradient(winX, winY, winR * 0.2, winX, winY, winR * 2.8);
+    glow.addColorStop(0, "rgba(255, 218, 145, 0.26)");
+    glow.addColorStop(0.5, "rgba(255, 196, 100, 0.09)");
+    glow.addColorStop(1, "rgba(255, 196, 100, 0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(winX, winY, winR * 2.5, 0, Math.PI * 2);
+    ctx.arc(winX, winY, winR * 2.8, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.beginPath();
     ctx.arc(winX, winY, winR, 0, Math.PI * 2);
-    ctx.fillStyle = "#2b384e";
+    ctx.clip();
+
+    const skyGrad = ctx.createLinearGradient(winX, winY - winR, winX, winY + winR);
+    skyGrad.addColorStop(0, "#172238");
+    skyGrad.addColorStop(1, "#2f4363");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(winX - winR, winY - winR, winR * 2, winR * 2);
+
+    // Crescent moon & stars
+    ctx.fillStyle = "#fff1c2";
+    ctx.beginPath();
+    ctx.arc(winX - winR * 0.28, winY - winR * 0.25, winR * 0.16, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = "#4b301d";
+    ctx.fillStyle = "#1c2942";
+    ctx.beginPath();
+    ctx.arc(winX - winR * 0.21, winY - winR * 0.29, winR * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 245, 210, 0.8)";
+    for (const [sx, sy] of [[0.25, -0.35], [0.42, -0.1], [-0.45, 0.15], [0.18, 0.35]]) {
+      ctx.beginPath();
+      ctx.arc(winX + winR * sx, winY + winR * sy, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Window frame & mullions
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(winX, winY, winR, 0, Math.PI * 2);
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = "#4d301d";
     ctx.stroke();
 
-    // Window panes
     ctx.strokeStyle = "#3c2516";
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -284,9 +336,99 @@
         gear.radius,
         gear.teeth,
         gear.angle,
-        "rgba(150, 107, 42, 0.22)",
-        "rgba(220, 178, 96, 0.25)"
+        "rgba(150, 107, 42, 0.24)",
+        "rgba(220, 178, 96, 0.28)"
       );
+    }
+
+    // Antique Tall-Case Clock (left)
+    const clockX = width * 0.08;
+    const clockY = height * 0.34;
+    ctx.save();
+    ctx.fillStyle = "#26160d";
+    ctx.strokeStyle = "#5c3b24";
+    ctx.lineWidth = 2;
+    ctx.fillRect(clockX - 28, clockY, 56, height * 0.5);
+    ctx.strokeRect(clockX - 28, clockY, 56, height * 0.5);
+    // Clock dial
+    ctx.beginPath();
+    ctx.arc(clockX, clockY + 34, 20, 0, Math.PI * 2);
+    ctx.fillStyle = "#e8d5ae";
+    ctx.fill();
+    ctx.strokeStyle = "#b8873c";
+    ctx.stroke();
+    // Clock hands
+    ctx.strokeStyle = "#2c1c10";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(clockX, clockY + 34);
+    ctx.lineTo(clockX + Math.cos(game.bobPhase * 0.2) * 11, clockY + 34 + Math.sin(game.bobPhase * 0.2) * 11);
+    ctx.moveTo(clockX, clockY + 34);
+    ctx.lineTo(clockX + Math.cos(game.bobPhase * 0.9) * 15, clockY + 34 + Math.sin(game.bobPhase * 0.9) * 15);
+    ctx.stroke();
+    ctx.restore();
+
+    // Antique Cuckoo Clock House (right)
+    const cuckooX = width * 0.91;
+    const cuckooY = height * 0.38;
+    ctx.save();
+    ctx.fillStyle = "#2c190e";
+    ctx.strokeStyle = "#6e472b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cuckooX - 32, cuckooY + 12);
+    ctx.lineTo(cuckooX, cuckooY - 18);
+    ctx.lineTo(cuckooX + 32, cuckooY + 12);
+    ctx.lineTo(cuckooX + 26, cuckooY + 72);
+    ctx.lineTo(cuckooX - 26, cuckooY + 72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cuckooX, cuckooY + 34, 15, 0, Math.PI * 2);
+    ctx.fillStyle = "#ead8b3";
+    ctx.fill();
+    ctx.strokeStyle = "#b8873c";
+    ctx.stroke();
+
+    // Hanging pinecone weights
+    ctx.strokeStyle = "rgba(210, 170, 95, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(cuckooX - 10, cuckooY + 72);
+    ctx.lineTo(cuckooX - 10, cuckooY + 115);
+    ctx.moveTo(cuckooX + 10, cuckooY + 72);
+    ctx.lineTo(cuckooX + 10, cuckooY + 105);
+    ctx.stroke();
+    ctx.fillStyle = "#8a5a2b";
+    ctx.fillRect(cuckooX - 13, cuckooY + 115, 6, 14);
+    ctx.fillRect(cuckooX + 7, cuckooY + 105, 6, 14);
+    ctx.restore();
+
+    // Hanging swinging pendulums
+    const pendulums = [
+      { x: width * 0.31, len: 110, phase: 0 },
+      { x: width * 0.69, len: 95, phase: 1.4 },
+    ];
+    for (const p of pendulums) {
+      const swing = Math.sin(game.bobPhase * 1.1 + p.phase) * 0.22;
+      ctx.save();
+      ctx.translate(p.x, 18);
+      ctx.rotate(swing);
+      ctx.strokeStyle = "rgba(210, 168, 86, 0.55)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, p.len);
+      ctx.stroke();
+      ctx.fillStyle = "#c79544";
+      ctx.beginPath();
+      ctx.arc(0, p.len, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#f0cf7b";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
     }
 
     // Attic workbench / floorbeam
