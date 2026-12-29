@@ -6,11 +6,16 @@
   const scoreValue = document.getElementById("scoreValue");
   const balanceFill = document.getElementById("balanceFill");
   const menuOverlay = document.getElementById("menuOverlay");
+  const instructionsOverlay = document.getElementById("instructionsOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const finalScore = document.getElementById("finalScore");
+  const birdPreviewCanvas = document.getElementById("birdPreviewCanvas");
+  const birdCtx = birdPreviewCanvas ? birdPreviewCanvas.getContext("2d") : null;
 
   const startBtn = document.getElementById("startBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const backToMenuBtn = document.getElementById("backToMenuBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const resumeBtn = document.getElementById("resumeBtn");
   const restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
@@ -18,6 +23,7 @@
 
   const STATE = {
     MENU: "MENU",
+    INSTRUCTIONS: "INSTRUCTIONS",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
     GAME_OVER: "GAME_OVER",
@@ -89,6 +95,7 @@
   function setState(nextState) {
     gameState = nextState;
     menuOverlay.classList.toggle("hidden", nextState !== STATE.MENU);
+    instructionsOverlay.classList.toggle("hidden", nextState !== STATE.INSTRUCTIONS);
     pauseOverlay.classList.toggle("hidden", nextState !== STATE.PAUSED);
     gameOverOverlay.classList.toggle("hidden", nextState !== STATE.GAME_OVER);
     hud.classList.toggle("hidden", nextState !== STATE.PLAYING);
@@ -389,10 +396,106 @@
     ctx.restore();
   }
 
+  function drawBirdPreview() {
+    if (!birdCtx || gameState !== STATE.MENU) return;
+    const w = birdPreviewCanvas.width;
+    const h = birdPreviewCanvas.height;
+    birdCtx.clearRect(0, 0, w, h);
+
+    const t = game.bobPhase;
+    const bobY = Math.sin(t * 2) * 3.5;
+    const wingAngle = Math.sin(t * 5) * 0.45 - 0.2;
+    const beakOpen = Math.max(0, Math.sin(t * 2.5)) * 0.28;
+
+    birdCtx.save();
+    birdCtx.translate(w * 0.5, h * 0.58 + bobY);
+
+    // Brass perch ring
+    birdCtx.strokeStyle = "#b8873c";
+    birdCtx.lineWidth = 4;
+    birdCtx.beginPath();
+    birdCtx.arc(0, 18, 22, 0, Math.PI * 2);
+    birdCtx.stroke();
+
+    // Tail feathers
+    birdCtx.fillStyle = "#6e381c";
+    birdCtx.strokeStyle = "#c59545";
+    birdCtx.lineWidth = 1.5;
+    birdCtx.beginPath();
+    birdCtx.moveTo(-18, 0);
+    birdCtx.lineTo(-38, -10);
+    birdCtx.lineTo(-34, 4);
+    birdCtx.closePath();
+    birdCtx.fill();
+    birdCtx.stroke();
+
+    // Body
+    birdCtx.fillStyle = "#8c4a27";
+    birdCtx.beginPath();
+    birdCtx.ellipse(0, 0, 22, 15, -0.1, 0, Math.PI * 2);
+    birdCtx.fill();
+    birdCtx.stroke();
+
+    // Animated wing
+    birdCtx.save();
+    birdCtx.translate(-4, -2);
+    birdCtx.rotate(wingAngle);
+    birdCtx.fillStyle = "#a95c32";
+    birdCtx.beginPath();
+    birdCtx.ellipse(-4, 0, 14, 7, -0.25, 0, Math.PI * 2);
+    birdCtx.fill();
+    birdCtx.stroke();
+    birdCtx.restore();
+
+    // Head
+    birdCtx.fillStyle = "#8c4a27";
+    birdCtx.beginPath();
+    birdCtx.arc(16, -13, 11, 0, Math.PI * 2);
+    birdCtx.fill();
+    birdCtx.stroke();
+
+    // Animated brass beak
+    birdCtx.fillStyle = "#f0cf7b";
+    birdCtx.save();
+    birdCtx.translate(26, -13);
+    birdCtx.rotate(-beakOpen);
+    birdCtx.beginPath();
+    birdCtx.moveTo(0, -3);
+    birdCtx.lineTo(13, 0);
+    birdCtx.lineTo(0, 1);
+    birdCtx.closePath();
+    birdCtx.fill();
+    birdCtx.restore();
+
+    birdCtx.save();
+    birdCtx.translate(26, -12);
+    birdCtx.rotate(beakOpen);
+    birdCtx.beginPath();
+    birdCtx.moveTo(0, 0);
+    birdCtx.lineTo(11, 1);
+    birdCtx.lineTo(0, 3);
+    birdCtx.closePath();
+    birdCtx.fill();
+    birdCtx.restore();
+
+    // Eye
+    birdCtx.fillStyle = "#fff5d6";
+    birdCtx.beginPath();
+    birdCtx.arc(19, -15, 2.8, 0, Math.PI * 2);
+    birdCtx.fill();
+    birdCtx.fillStyle = "#2c1c10";
+    birdCtx.beginPath();
+    birdCtx.arc(19.6, -15, 1.3, 0, Math.PI * 2);
+    birdCtx.fill();
+
+    birdCtx.restore();
+  }
+
   function render() {
     drawAtticBackground();
     drawChimes();
     drawCuckooGyroscope();
+    drawBirdPreview();
   }
 
   function loop(timestamp) {
@@ -421,6 +524,8 @@
   });
 
   startBtn.addEventListener("click", startGame);
+  instructionsBtn.addEventListener("click", () => setState(STATE.INSTRUCTIONS));
+  backToMenuBtn.addEventListener("click", () => setState(STATE.MENU));
   pauseBtn.addEventListener("click", () => setState(STATE.PAUSED));
   resumeBtn.addEventListener("click", () => setState(STATE.PLAYING));
   restartFromPauseBtn.addEventListener("click", startGame);

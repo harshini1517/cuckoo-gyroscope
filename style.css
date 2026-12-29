@@ -200,6 +200,48 @@ body {
   color: #3a2312;
 }
 
+.start-card {
+  width: min(470px, 100%);
+  padding: 22px 26px;
+}
+
+.start-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #7a5722;
+  border-bottom: 1px solid #c59545;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+}
+
+.start-title {
+  font-size: 1.75rem !important;
+  letter-spacing: 1.5px;
+  margin-bottom: 6px !important;
+  color: #2f1b0d !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+#birdPreviewCanvas {
+  display: block;
+  margin: 4px auto 8px;
+}
+
+.instructions-list {
+  text-align: left;
+  margin: 0 auto 18px;
+  padding-left: 20px;
+  color: #4a311e;
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+
+.instructions-list li + li {
+  margin-top: 6px;
+}
+
 .story-text {
   font-size: 0.96rem;
   line-height: 1.5;

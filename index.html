@@ -37,17 +37,35 @@
 
       <!-- Initial / Menu Overlay -->
       <div id="menuOverlay" class="overlay">
-        <div class="parchment-card">
-          <h2>Wind the Gyroscope</h2>
+        <div class="parchment-card start-card">
+          <div class="start-badge">Clockmaker's Attic</div>
+          <h2 class="start-title">CUCKOO GYROSCOPE</h2>
+          <canvas id="birdPreviewCanvas" width="160" height="110" aria-label="Animated Cuckoo Bird"></canvas>
           <p class="story-text">
-            High in the dusty clockmaker's attic, the brass cuckoo must stay balanced
-            atop the spinning gyroscope. Catch golden chimes and steady the tilt!
+            High in the dusty clockmaker's attic, wind the brass gyroscope and keep
+            the mechanical cuckoo steady. Catch falling golden chimes before the
+            spring unwinds!
           </p>
-          <div class="controls-hint">
-            <span><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to Tilt</span>
-            <span><kbd>P</kbd> to Pause</span>
+          <div class="btn-row start-actions">
+            <button id="startBtn" class="brass-btn primary" type="button">Start Game</button>
+            <button id="instructionsBtn" class="brass-btn" type="button">Instructions</button>
           </div>
-          <button id="startBtn" class="brass-btn primary" type="button">Start Winding</button>
+        </div>
+      </div>
+
+      <!-- Instructions Overlay -->
+      <div id="instructionsOverlay" class="overlay hidden">
+        <div class="parchment-card">
+          <h2>How to Play</h2>
+          <ul class="instructions-list">
+            <li>Use <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> to tilt and balance the gyroscope.</li>
+            <li>Catch falling <strong>Golden Chimes</strong> to score points.</li>
+            <li>Keep the <strong>Balance</strong> meter from dropping to zero or the cuckoo will tumble!</li>
+            <li>Press <kbd>P</kbd> anytime to pause the clockwork.</li>
+          </ul>
+          <div class="btn-row">
+            <button id="backToMenuBtn" class="brass-btn primary" type="button">Back</button>
+          </div>
         </div>
       </div>
 
