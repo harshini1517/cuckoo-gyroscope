@@ -11,6 +11,8 @@
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const endTitle = document.getElementById("endTitle");
+  const endMessage = document.getElementById("endMessage");
   const finalScore = document.getElementById("finalScore");
   const birdPreviewCanvas = document.getElementById("birdPreviewCanvas");
   const birdCtx = birdPreviewCanvas ? birdPreviewCanvas.getContext("2d") : null;
@@ -354,6 +356,16 @@
       game.stabilizeProgress = Math.max(0, game.stabilizeProgress - dt * 0.25);
     }
 
+    // Level 1 Complete condition: Route unlocked + 10 Chimes collected
+    if (game.routeUnlocked && game.score >= 10) {
+      endTitle.textContent = "Level 1 Complete!";
+      endMessage.textContent = "The attic clockwork is synchronized and the cuckoo's route is clear!";
+      finalScore.textContent = String(game.score);
+      playSyncChord();
+      setState(STATE.GAME_OVER);
+      return;
+    }
+
     // Spawn and update golden chimes
     game.chimeTimer -= dt;
     if (game.chimeTimer <= 0) {
@@ -585,17 +597,19 @@
     ctx.strokeStyle = "#b8873c";
     ctx.stroke();
 
-    // Hanging pinecone weights
-    ctx.strokeStyle = "rgba(210, 170, 95, 0.55)";
+    // Hanging pinecone weights (inactive when unsynchronized, active & bobbing when synced)
+    const weightActive = gameState === STATE.PLAYING && game.chimeSynced;
+    const weightBob = weightActive ? Math.sin(game.bobPhase * 3) * 4 : 0;
+    ctx.strokeStyle = weightActive ? "rgba(240, 207, 123, 0.85)" : "rgba(120, 100, 75, 0.35)";
     ctx.beginPath();
     ctx.moveTo(cuckooX - 10, cuckooY + 72);
-    ctx.lineTo(cuckooX - 10, cuckooY + 115);
+    ctx.lineTo(cuckooX - 10, cuckooY + 115 + weightBob);
     ctx.moveTo(cuckooX + 10, cuckooY + 72);
-    ctx.lineTo(cuckooX + 10, cuckooY + 105);
+    ctx.lineTo(cuckooX + 10, cuckooY + 105 - weightBob);
     ctx.stroke();
-    ctx.fillStyle = "#8a5a2b";
-    ctx.fillRect(cuckooX - 13, cuckooY + 115, 6, 14);
-    ctx.fillRect(cuckooX + 7, cuckooY + 105, 6, 14);
+    ctx.fillStyle = weightActive ? "#d49a3a" : "#4a3828";
+    ctx.fillRect(cuckooX - 13, cuckooY + 115 + weightBob, 6, 14);
+    ctx.fillRect(cuckooX + 7, cuckooY + 105 - weightBob, 6, 14);
     ctx.restore();
 
     // Hanging swinging pendulums
@@ -1032,8 +1046,8 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const label = game.routeUnlocked
-        ? "★ ROUTE UNLOCKED!"
-        : `Stabilizing Route: ${Math.round(game.stabilizeProgress * 100)}%`;
+        ? `★ ROUTE UNLOCKED! (${Math.min(game.score, 10)}/10 Chimes)`
+        : `Level 1 — Stabilize Route: ${Math.round(game.stabilizeProgress * 100)}%`;
       ctx.fillText(label, 0, 0);
       ctx.restore();
     }

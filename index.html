@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cuckoo Gyroscope — Clockmaker's Attic</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <div class="attic-frame">
     <header class="game-header">
@@ -70,7 +72,8 @@
         <div class="parchment-card">
           <h2>How to Play</h2>
           <ul class="instructions-list">
-            <li>Use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to fly smoothly in all directions.</li>
+            <li>Use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd>
+              <kbd>D</kbd> to fly smoothly in all directions.</li>
             <li>Catch falling <strong>Golden Chimes</strong> with your cuckoo bird to score points.</li>
             <li>Keep the <strong>Balance</strong> meter from dropping to zero!</li>
             <li>Press <kbd>P</kbd> anytime to pause the clockwork.</li>
@@ -93,11 +96,11 @@
         </div>
       </div>
 
-      <!-- Game Over Overlay -->
+      <!-- Game Over / Level Complete Overlay -->
       <div id="gameOverOverlay" class="overlay hidden">
         <div class="parchment-card">
-          <h2>Spring Unwound!</h2>
-          <p class="story-text">The cuckoo tumbled into the sawdust.</p>
+          <h2 id="endTitle">Spring Unwound!</h2>
+          <p id="endMessage" class="story-text">The cuckoo tumbled into the sawdust.</p>
           <p class="final-score">Chimes Collected: <strong id="finalScore">0</strong></p>
           <button id="restartBtn" class="brass-btn primary" type="button">Wind Again</button>
         </div>
@@ -107,4 +110,5 @@
 
   <script src="game.js"></script>
 </body>
+
 </html>
