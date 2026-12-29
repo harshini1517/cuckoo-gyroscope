@@ -34,6 +34,53 @@
   let height = 600;
   let lastTime = 0;
 
+  // Web Audio API sound synthesizer for chimes & clockwork ticks
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playChimeSound(freq = 660, duration = 0.45) {
+    const ctxAudio = getAudioCtx();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+
+    const osc = ctxAudio.createOscillator();
+    const overtone = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    overtone.type = "triangle";
+    overtone.frequency.setValueAtTime(freq * 2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    osc.connect(gain);
+    overtone.connect(gain);
+    gain.connect(ctxAudio.destination);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + duration);
+    overtone.stop(now + duration);
+  }
+
+  function playSyncChord() {
+    playChimeSound(523.25, 0.5); // C5
+    setTimeout(() => playChimeSound(659.25, 0.55), 70); // E5
+    setTimeout(() => playChimeSound(783.99, 0.65), 140); // G5
+  }
+
   const keys = {
     left: false,
     right: false,
@@ -73,6 +120,8 @@
     chimes: [],
     dustMotes: [],
     gears: [],
+    chimeSynced: false,
+    wasSynced: false,
   };
 
   function initDecorations() {
@@ -235,6 +284,14 @@
     const avgTilt = (Math.abs(game.tilt) + Math.abs(game.innerTilt)) * 0.5;
     balanceFill.style.width = `${Math.round(Math.max(0, 1 - avgTilt / game.maxTilt) * 100)}%`;
 
+    // Chime synchronization puzzle: align both gimbal rings near the pendulum's harmonic center
+    const syncTolerance = 0.14;
+    game.chimeSynced = Math.abs(game.tilt) < syncTolerance && Math.abs(game.innerTilt) < syncTolerance;
+    if (game.chimeSynced && !game.wasSynced) {
+      playSyncChord();
+    }
+    game.wasSynced = game.chimeSynced;
+
     // Spawn and update golden chimes
     game.chimeTimer -= dt;
     if (game.chimeTimer <= 0) {
@@ -250,8 +307,9 @@
       const dx = c.x - player.x;
       const dy = c.y - player.y;
       if (dx * dx + dy * dy < 38 * 38) {
-        game.score += 1;
+        game.score += game.chimeSynced ? 2 : 1;
         scoreValue.textContent = String(game.score);
+        playChimeSound(game.chimeSynced ? 880 : 660, 0.4);
         game.chimes.splice(i, 1);
         continue;
       }
@@ -640,19 +698,20 @@
     // Visual angle feedback badge below gyroscope
     const outerDeg = Math.round((game.tilt * 180) / Math.PI);
     const innerDeg = Math.round((game.innerTilt * 180) / Math.PI);
-    ctx.fillStyle = "rgba(30, 19, 12, 0.78)";
-    ctx.strokeStyle = "rgba(197, 149, 69, 0.65)";
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = game.chimeSynced ? "rgba(74, 52, 18, 0.9)" : "rgba(30, 19, 12, 0.78)";
+    ctx.strokeStyle = game.chimeSynced ? "#ffe28a" : "rgba(197, 149, 69, 0.65)";
+    ctx.lineWidth = game.chimeSynced ? 2 : 1.5;
     ctx.beginPath();
-    ctx.roundRect(-86, 80, 172, 24, 6);
+    ctx.roundRect(-96, 80, 192, 24, 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#f7deb0";
+    ctx.fillStyle = game.chimeSynced ? "#fff3b8" : "#f7deb0";
     ctx.font = "12px Georgia, serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`Outer: ${outerDeg}°  |  Inner: ${innerDeg}°`, 0, 92);
+    const syncLabel = game.chimeSynced ? " ★ SYNCED (2x)" : "";
+    ctx.fillText(`Outer: ${outerDeg}° | Inner: ${innerDeg}°${syncLabel}`, 0, 92);
 
     ctx.restore();
   }
