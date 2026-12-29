@@ -188,9 +188,17 @@
     game.spinAngle = 0;
     game.chimeTimer = 0.6;
     game.chimes = [];
-    game.joltTimer = 4.5;
-    game.platforms[0].angle = 0.18;
-    game.platforms[1].angle = -0.2;
+    game.joltTimer = level === 1 ? 4.5 : 3.0;
+    game.platforms = level === 1
+      ? [
+          { x: 0.22, y: 0.48, w: 150, angle: 0.18 },
+          { x: 0.78, y: 0.48, w: 150, angle: -0.2 },
+        ]
+      : [
+          { x: 0.18, y: 0.56, w: 130, angle: 0.24 },
+          { x: 0.5, y: 0.34, w: 120, angle: -0.22 },
+          { x: 0.82, y: 0.56, w: 130, angle: 0.22 },
+        ];
     game.routeUnlocked = false;
     game.stabilizeProgress = 0;
     game.timeLeft = 60;
@@ -351,9 +359,11 @@
     // Platform stabilization & external jolts
     game.joltTimer -= dt;
     if (game.joltTimer <= 0) {
-      game.joltTimer = 4.5 + Math.random() * 2.5;
-      game.platforms[0].angle += (Math.random() > 0.5 ? 1 : -1) * 0.26;
-      game.platforms[1].angle += (Math.random() > 0.5 ? 1 : -1) * 0.26;
+      game.joltTimer = game.level === 1 ? 4.5 + Math.random() * 2.5 : 2.6 + Math.random() * 1.6;
+      const joltStrength = game.level === 1 ? 0.26 : 0.34;
+      for (const plat of game.platforms) {
+        plat.angle += (Math.random() > 0.5 ? 1 : -1) * joltStrength;
+      }
     }
 
     for (const plat of game.platforms) {
@@ -461,11 +471,12 @@
   }
 
   function drawAtticBackground() {
-    // Warm timber wall gradient
+    const isL2 = game.level === 2;
+    // Warm timber wall gradient (Level 2 uses a deeper, more intense twilight-mahogany palette)
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, "#23150d");
-    bgGrad.addColorStop(0.55, "#2b1a10");
-    bgGrad.addColorStop(1, "#150c07");
+    bgGrad.addColorStop(0, isL2 ? "#1a0f14" : "#23150d");
+    bgGrad.addColorStop(0.55, isL2 ? "#241318" : "#2b1a10");
+    bgGrad.addColorStop(1, isL2 ? "#0d070a" : "#150c07");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
@@ -667,6 +678,25 @@
       ctx.strokeStyle = "#f0cf7b";
       ctx.lineWidth = 1.5;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // Level 2 moving machinery: overhead pulley & reciprocating piston
+    if (isL2) {
+      const pistonY = height * 0.2 + Math.sin(game.bobPhase * 2.2) * 24;
+      ctx.save();
+      ctx.strokeStyle = "#d97b43";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(width * 0.22, 18);
+      ctx.lineTo(width * 0.22, pistonY);
+      ctx.moveTo(width * 0.78, 18);
+      ctx.lineTo(width * 0.78, height * 0.4 - pistonY * 0.4);
+      ctx.stroke();
+
+      ctx.fillStyle = "#b8873c";
+      ctx.fillRect(width * 0.22 - 10, pistonY, 20, 14);
+      ctx.fillRect(width * 0.78 - 10, height * 0.4 - pistonY * 0.4, 20, 14);
       ctx.restore();
     }
 
