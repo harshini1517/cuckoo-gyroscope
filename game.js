@@ -147,6 +147,7 @@
     timeLeft: 60,
     level: 1,
     targetChimes: 10,
+    weights: [],
   };
 
   function initDecorations() {
@@ -202,6 +203,13 @@
     game.routeUnlocked = false;
     game.stabilizeProgress = 0;
     game.timeLeft = 60;
+    game.weights = level === 2
+      ? [
+          { type: "vertical", baseX: 0.32, baseY: 0.42, phase: 0, x: 0, y: 0, r: 15 },
+          { type: "horizontal", baseX: 0.5, baseY: 0.28, phase: 1.2, x: 0, y: 0, r: 16 },
+          { type: "diagonal", baseX: 0.68, baseY: 0.46, phase: 2.4, x: 0, y: 0, r: 15 },
+        ]
+      : [];
     timeValue.textContent = "60s";
     timeValue.style.color = "#fff6df";
     objectiveValue.textContent = "0/10 • Locked";
@@ -406,6 +414,31 @@
       playSyncChord();
       setState(STATE.VICTORY);
       return;
+    }
+
+    // Update unsynchronized cuckoo weight obstacles (Level 2)
+    for (const w of game.weights) {
+      const t = game.bobPhase * 1.4 + w.phase;
+      if (w.type === "vertical") {
+        w.x = width * w.baseX;
+        w.y = height * w.baseY + Math.sin(t * 1.3) * 110;
+      } else if (w.type === "horizontal") {
+        w.x = width * w.baseX + Math.sin(t * 1.1) * (width * 0.26);
+        w.y = height * w.baseY + Math.cos(t * 2.2) * 28;
+      } else {
+        w.x = width * w.baseX + Math.cos(t * 1.2) * 85;
+        w.y = height * w.baseY + Math.sin(t * 1.6) * 85;
+      }
+
+      const dx = w.x - player.x;
+      const dy = w.y - player.y;
+      if (dx * dx + dy * dy < (w.r + 16) * (w.r + 16)) {
+        endTitle.textContent = "Struck by Cuckoo Weight!";
+        endMessage.textContent = "Avoid the swinging unsynchronized cuckoo weights along the route.";
+        finalScore.textContent = String(game.score);
+        setState(STATE.GAME_OVER);
+        return;
+      }
     }
 
     // Spawn and update golden chimes
@@ -1115,9 +1148,39 @@
     }
   }
 
+  function drawWeights() {
+    for (const w of game.weights) {
+      ctx.save();
+      // Chain from top beam
+      ctx.strokeStyle = "rgba(210, 168, 86, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w.x, 18);
+      ctx.lineTo(w.x, w.y);
+      ctx.stroke();
+
+      // Pinecone / brass weight body
+      ctx.translate(w.x, w.y);
+      ctx.fillStyle = "#8c3b27";
+      ctx.strokeStyle = "#ff9d66";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w.r * 0.78, w.r * 1.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#f0cf7b";
+      ctx.beginPath();
+      ctx.arc(0, -w.r * 0.9, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function render() {
     drawAtticBackground();
     drawPlatformsAndRoute();
+    drawWeights();
     drawChimes();
     drawCuckooGyroscope();
     drawPlayerBird();
