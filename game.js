@@ -41,6 +41,11 @@
     down: false,
   };
 
+  const mouse = {
+    active: false,
+    normX: 0, // -1 (left) to +1 (right)
+  };
+
   const player = {
     x: 480,
     y: 340,
@@ -179,16 +184,31 @@
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
-    // Keep player visible within the attic stage
+    // Keep player visible within the attic stage boundaries
     const marginX = 36;
     const minY = 58;
     const maxY = height * 0.84 - 28;
-    player.x = Math.max(marginX, Math.min(width - marginX, player.x));
-    player.y = Math.max(minY, Math.min(maxY, player.y));
+    if (player.x <= marginX) {
+      player.x = marginX;
+      if (player.vx < 0) player.vx = 0;
+    } else if (player.x >= width - marginX) {
+      player.x = width - marginX;
+      if (player.vx > 0) player.vx = 0;
+    }
+    if (player.y <= minY) {
+      player.y = minY;
+      if (player.vy < 0) player.vy = 0;
+    } else if (player.y >= maxY) {
+      player.y = maxY;
+      if (player.vy > 0) player.vy = 0;
+    }
 
-    // Gentle gyroscope sway
-    game.tilt = Math.sin(game.bobPhase * 0.9) * 0.14;
-    balanceFill.style.width = "100%";
+    // Mouse-based gyroscope control (smoothly tilts toward mouse X)
+    const targetTilt = mouse.active
+      ? mouse.normX * game.maxTilt
+      : Math.sin(game.bobPhase * 0.9) * 0.14;
+    game.tilt += (targetTilt - game.tilt) * Math.min(1, dt * 8);
+    balanceFill.style.width = `${Math.round(Math.max(0, 1 - Math.abs(game.tilt) / game.maxTilt) * 100)}%`;
 
     // Spawn and update golden chimes
     game.chimeTimer -= dt;
@@ -812,6 +832,17 @@
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = false;
     if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = false;
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    mouse.normX = Math.max(-1, Math.min(1, relX * 2 - 1));
+    mouse.active = true;
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    mouse.active = false;
   });
 
   startBtn.addEventListener("click", startGame);
