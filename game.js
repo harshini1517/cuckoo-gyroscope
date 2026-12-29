@@ -122,6 +122,13 @@
     gears: [],
     chimeSynced: false,
     wasSynced: false,
+    joltTimer: 4.5,
+    platforms: [
+      { x: 0.22, y: 0.48, w: 150, angle: 0.18 },
+      { x: 0.78, y: 0.48, w: 150, angle: -0.2 },
+    ],
+    routeUnlocked: false,
+    stabilizeProgress: 0,
   };
 
   function initDecorations() {
@@ -161,6 +168,11 @@
     game.spinAngle = 0;
     game.chimeTimer = 0.6;
     game.chimes = [];
+    game.joltTimer = 4.5;
+    game.platforms[0].angle = 0.18;
+    game.platforms[1].angle = -0.2;
+    game.routeUnlocked = false;
+    game.stabilizeProgress = 0;
     player.x = width * 0.5;
     player.y = height * 0.54;
     player.vx = 0;
@@ -291,6 +303,31 @@
       playSyncChord();
     }
     game.wasSynced = game.chimeSynced;
+
+    // Platform stabilization & external jolts
+    game.joltTimer -= dt;
+    if (game.joltTimer <= 0) {
+      game.joltTimer = 4.5 + Math.random() * 2.5;
+      game.platforms[0].angle += (Math.random() > 0.5 ? 1 : -1) * 0.26;
+      game.platforms[1].angle += (Math.random() > 0.5 ? 1 : -1) * 0.26;
+    }
+
+    for (const plat of game.platforms) {
+      // Gyroscope counters platform tilt toward level (0) when synced, or follows gimbal tilt
+      const targetAngle = game.chimeSynced ? 0 : game.tilt * 0.45;
+      plat.angle += (targetAngle - plat.angle) * Math.min(1, dt * (game.chimeSynced ? 3.2 : 1.4));
+    }
+
+    const bothLevel = game.platforms.every((p) => Math.abs(p.angle) < 0.08);
+    if (bothLevel) {
+      game.stabilizeProgress = Math.min(1, game.stabilizeProgress + dt * 0.55);
+      if (game.stabilizeProgress >= 1 && !game.routeUnlocked) {
+        game.routeUnlocked = true;
+        playSyncChord();
+      }
+    } else {
+      game.stabilizeProgress = Math.max(0, game.stabilizeProgress - dt * 0.25);
+    }
 
     // Spawn and update golden chimes
     game.chimeTimer -= dt;
@@ -927,8 +964,59 @@
     ctx.restore();
   }
 
+  function drawPlatformsAndRoute() {
+    for (const plat of game.platforms) {
+      const px = width * plat.x;
+      const py = height * plat.y;
+      const level = Math.abs(plat.angle) < 0.08;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(plat.angle);
+
+      ctx.fillStyle = "#4e301c";
+      ctx.strokeStyle = level ? "#9be07b" : "#d97b43";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-plat.w * 0.5, -7, plat.w, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass pivot pin
+      ctx.fillStyle = "#f0cf7b";
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Route unlock banner at top-center
+    if (gameState === STATE.PLAYING) {
+      ctx.save();
+      ctx.translate(width * 0.5, 36);
+      ctx.fillStyle = game.routeUnlocked ? "rgba(42, 82, 46, 0.88)" : "rgba(30, 19, 12, 0.78)";
+      ctx.strokeStyle = game.routeUnlocked ? "#9be07b" : "#c59545";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-105, -13, 210, 26, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = game.routeUnlocked ? "#eaffdf" : "#f7deb0";
+      ctx.font = "12px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = game.routeUnlocked
+        ? "★ ROUTE UNLOCKED!"
+        : `Stabilizing Route: ${Math.round(game.stabilizeProgress * 100)}%`;
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+  }
+
   function render() {
     drawAtticBackground();
+    drawPlatformsAndRoute();
     drawChimes();
     drawCuckooGyroscope();
     drawPlayerBird();
