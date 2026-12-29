@@ -12,6 +12,10 @@
   const menuOverlay = document.getElementById("menuOverlay");
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
+  const victoryOverlay = document.getElementById("victoryOverlay");
+  const victoryScore = document.getElementById("victoryScore");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const replayLevelBtn = document.getElementById("replayLevelBtn");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const endTitle = document.getElementById("endTitle");
   const endMessage = document.getElementById("endMessage");
@@ -32,6 +36,7 @@
     INSTRUCTIONS: "INSTRUCTIONS",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
+    VICTORY: "VICTORY",
     GAME_OVER: "GAME_OVER",
   };
 
@@ -140,6 +145,8 @@
     routeUnlocked: false,
     stabilizeProgress: 0,
     timeLeft: 60,
+    level: 1,
+    targetChimes: 10,
   };
 
   function initDecorations() {
@@ -171,7 +178,9 @@
     initDecorations();
   }
 
-  function resetGame() {
+  function resetGame(level = 1) {
+    game.level = level;
+    game.targetChimes = level === 1 ? 10 : 15;
     game.score = 0;
     game.tilt = 0;
     game.innerTilt = 0;
@@ -207,12 +216,13 @@
     menuOverlay.classList.toggle("hidden", nextState !== STATE.MENU);
     instructionsOverlay.classList.toggle("hidden", nextState !== STATE.INSTRUCTIONS);
     pauseOverlay.classList.toggle("hidden", nextState !== STATE.PAUSED);
+    victoryOverlay.classList.toggle("hidden", nextState !== STATE.VICTORY);
     gameOverOverlay.classList.toggle("hidden", nextState !== STATE.GAME_OVER);
     hud.classList.toggle("hidden", nextState !== STATE.PLAYING);
   }
 
-  function startGame() {
-    resetGame();
+  function startGame(level = 1) {
+    resetGame(level);
     setState(STATE.PLAYING);
   }
 
@@ -370,23 +380,21 @@
     timeValue.style.color = secs <= 10 ? "#ff7b6b" : "#fff6df";
 
     const routeText = game.routeUnlocked ? "Unlocked" : "Locked";
-    objectiveValue.textContent = `${Math.min(game.score, 10)}/10 • ${routeText}`;
+    objectiveValue.textContent = `${Math.min(game.score, game.targetChimes)}/${game.targetChimes} • ${routeText}`;
 
     if (game.timeLeft <= 0) {
       endTitle.textContent = "Time's Up!";
-      endMessage.textContent = "The 60-second clockwork spring ran out before Level 1 was completed.";
+      endMessage.textContent = `The 60-second clockwork spring ran out before Level ${game.level} was completed.`;
       finalScore.textContent = String(game.score);
       setState(STATE.GAME_OVER);
       return;
     }
 
-    // Level 1 Complete condition: Route unlocked + 10 Chimes collected
-    if (game.routeUnlocked && game.score >= 10) {
-      endTitle.textContent = "Level 1 Complete!";
-      endMessage.textContent = "The attic clockwork is synchronized and the cuckoo's route is clear!";
-      finalScore.textContent = String(game.score);
+    // Level Complete condition: Route unlocked + target Chimes collected
+    if (game.routeUnlocked && game.score >= game.targetChimes) {
+      victoryScore.textContent = String(game.score);
       playSyncChord();
-      setState(STATE.GAME_OVER);
+      setState(STATE.VICTORY);
       return;
     }
 
@@ -1169,13 +1177,15 @@
     mouse.active = false;
   });
 
-  startBtn.addEventListener("click", startGame);
+  startBtn.addEventListener("click", () => startGame(1));
   instructionsBtn.addEventListener("click", () => setState(STATE.INSTRUCTIONS));
   backToMenuBtn.addEventListener("click", () => setState(STATE.MENU));
   pauseBtn.addEventListener("click", () => setState(STATE.PAUSED));
   resumeBtn.addEventListener("click", () => setState(STATE.PLAYING));
-  restartFromPauseBtn.addEventListener("click", startGame);
-  restartBtn.addEventListener("click", startGame);
+  restartFromPauseBtn.addEventListener("click", () => startGame(game.level));
+  restartBtn.addEventListener("click", () => startGame(game.level));
+  nextLevelBtn.addEventListener("click", () => startGame(2));
+  replayLevelBtn.addEventListener("click", () => startGame(game.level));
 
   resizeCanvas();
   setState(STATE.MENU);
