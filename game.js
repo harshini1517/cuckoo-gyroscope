@@ -202,7 +202,7 @@
         ];
     game.routeUnlocked = false;
     game.stabilizeProgress = 0;
-    game.timeLeft = 60;
+    game.timeLeft = level === 1 ? 60 : 30;
     game.weights = level === 2
       ? [
           { type: "vertical", baseX: 0.32, baseY: 0.42, phase: 0, x: 0, y: 0, r: 15 },
@@ -210,9 +210,9 @@
           { type: "diagonal", baseX: 0.68, baseY: 0.46, phase: 2.4, x: 0, y: 0, r: 15 },
         ]
       : [];
-    timeValue.textContent = "60s";
+    timeValue.textContent = `${game.timeLeft}s`;
     timeValue.style.color = "#fff6df";
-    objectiveValue.textContent = "0/10 • Locked";
+    objectiveValue.textContent = `L${level}: 0/${game.targetChimes} • Locked`;
     player.x = width * 0.5;
     player.y = height * 0.54;
     player.vx = 0;
@@ -403,18 +403,19 @@
       game.stabilizeProgress = Math.max(0, game.stabilizeProgress - dt * decayRate);
     }
 
-    // 60-second Level 1 countdown timer
+    // Countdown timer (60s for Level 1, 30s for Level 2)
     game.timeLeft = Math.max(0, game.timeLeft - dt);
     const secs = Math.ceil(game.timeLeft);
-    timeValue.textContent = `${secs}s`;
-    timeValue.style.color = secs <= 10 ? "#ff7b6b" : "#fff6df";
+    timeValue.textContent = secs <= 10 ? `⚠ ${secs}s` : `${secs}s`;
+    timeValue.style.color = secs <= 10 ? "#ff6b5b" : "#fff6df";
 
     const routeText = game.routeUnlocked ? "Unlocked" : "Locked";
-    objectiveValue.textContent = `${Math.min(game.score, game.targetChimes)}/${game.targetChimes} • ${routeText}`;
+    objectiveValue.textContent = `L${game.level}: ${Math.min(game.score, game.targetChimes)}/${game.targetChimes} • ${routeText}`;
 
     if (game.timeLeft <= 0) {
+      const totalSec = game.level === 1 ? 60 : 30;
       endTitle.textContent = "Time's Up!";
-      endMessage.textContent = `The 60-second clockwork spring ran out before Level ${game.level} was completed.`;
+      endMessage.textContent = `The ${totalSec}-second clockwork spring ran out before Level ${game.level} was completed.`;
       finalScore.textContent = String(game.score);
       setState(STATE.GAME_OVER);
       return;
@@ -428,9 +429,9 @@
       return;
     }
 
-    // Update unsynchronized cuckoo weight obstacles (Level 2)
+    // Update unsynchronized cuckoo weight obstacles (Level 2 — faster speed)
     for (const w of game.weights) {
-      const t = game.bobPhase * 1.4 + w.phase;
+      const t = game.bobPhase * 2.1 + w.phase;
       if (w.type === "vertical") {
         w.x = width * w.baseX;
         w.y = height * w.baseY + Math.sin(t * 1.3) * 110;
