@@ -37,6 +37,18 @@
   const keys = {
     left: false,
     right: false,
+    up: false,
+    down: false,
+  };
+
+  const player = {
+    x: 480,
+    y: 340,
+    vx: 0,
+    vy: 0,
+    accel: 1450,
+    maxSpeed: 320,
+    facing: 1,
   };
 
   const game = {
@@ -88,6 +100,11 @@
     game.spinAngle = 0;
     game.chimeTimer = 0.6;
     game.chimes = [];
+    player.x = width * 0.5;
+    player.y = height * 0.54;
+    player.vx = 0;
+    player.vy = 0;
+    player.facing = 1;
     scoreValue.textContent = "0";
     balanceFill.style.width = "100%";
   }
@@ -140,24 +157,38 @@
       return;
     }
 
-    // Player torque + subtle attic draft instability
-    const inputDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const controlTorque = inputDir * 2.7;
-    const gravityTorque = Math.sin(game.tilt) * 1.45;
-    const draft = Math.sin(game.bobPhase * 1.35) * 0.25;
+    // Smooth 4-directional player movement
+    const moveX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const moveY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
 
-    game.tiltVel += (controlTorque + gravityTorque + draft) * dt;
-    game.tiltVel *= Math.pow(0.22, dt); // damping
-    game.tilt += game.tiltVel * dt;
+    if (moveX !== 0) player.facing = moveX;
 
-    const stability = Math.max(0, 1 - Math.abs(game.tilt) / game.maxTilt);
-    balanceFill.style.width = `${Math.round(stability * 100)}%`;
+    player.vx += moveX * player.accel * dt;
+    player.vy += moveY * player.accel * dt;
 
-    if (Math.abs(game.tilt) >= game.maxTilt) {
-      finalScore.textContent = String(game.score);
-      setState(STATE.GAME_OVER);
-      return;
+    const damping = Math.pow(0.0015, dt);
+    if (moveX === 0) player.vx *= damping;
+    if (moveY === 0) player.vy *= damping;
+
+    const speed = Math.hypot(player.vx, player.vy);
+    if (speed > player.maxSpeed) {
+      player.vx = (player.vx / speed) * player.maxSpeed;
+      player.vy = (player.vy / speed) * player.maxSpeed;
     }
+
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    // Keep player visible within the attic stage
+    const marginX = 36;
+    const minY = 58;
+    const maxY = height * 0.84 - 28;
+    player.x = Math.max(marginX, Math.min(width - marginX, player.x));
+    player.y = Math.max(minY, Math.min(maxY, player.y));
+
+    // Gentle gyroscope sway
+    game.tilt = Math.sin(game.bobPhase * 0.9) * 0.14;
+    balanceFill.style.width = "100%";
 
     // Spawn and update golden chimes
     game.chimeTimer -= dt;
@@ -166,17 +197,14 @@
       game.chimeTimer = Math.max(0.55, 1.35 - game.score * 0.02);
     }
 
-    const gyroX = width * 0.5 + Math.sin(game.tilt) * 70;
-    const gyroY = height * 0.62;
-
     for (let i = game.chimes.length - 1; i >= 0; i--) {
       const c = game.chimes[i];
       c.y += c.vy * dt;
       c.angle += dt * 2.5;
 
-      const dx = c.x - gyroX;
-      const dy = c.y - (gyroY - 28);
-      if (dx * dx + dy * dy < 44 * 44) {
+      const dx = c.x - player.x;
+      const dy = c.y - player.y;
+      if (dx * dx + dy * dy < 38 * 38) {
         game.score += 1;
         scoreValue.textContent = String(game.score);
         game.chimes.splice(i, 1);
@@ -633,10 +661,127 @@
     birdCtx.restore();
   }
 
+  function drawPlayerBird() {
+    if (gameState !== STATE.PLAYING && gameState !== STATE.PAUSED) return;
+
+    const bob = Math.sin(game.bobPhase * 2.4) * 2.5;
+    const flap = Math.sin(game.bobPhase * 6.5) * 0.42;
+    const tilt = Math.max(-0.22, Math.min(0.22, player.vx * 0.0007));
+
+    ctx.save();
+    ctx.translate(player.x, player.y + bob);
+    ctx.scale(player.facing, 1);
+    ctx.rotate(tilt * player.facing);
+
+    // Cute little shoes
+    ctx.fillStyle = "#5c2b16";
+    ctx.strokeStyle = "#f0cf7b";
+    ctx.lineWidth = 1.5;
+    for (const lx of [-7, 5]) {
+      ctx.beginPath();
+      ctx.moveTo(lx, 18);
+      ctx.lineTo(lx, 24);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(lx + 3, 25, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Small flared dress
+    ctx.fillStyle = "#c94c4c";
+    ctx.strokeStyle = "#f4d78c";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-10, -2);
+    ctx.lineTo(10, -2);
+    ctx.lineTo(16, 18);
+    ctx.quadraticCurveTo(0, 22, -16, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Dress collar
+    ctx.fillStyle = "#fff3d1";
+    ctx.beginPath();
+    ctx.arc(0, -1, 7, 0, Math.PI);
+    ctx.fill();
+
+    // Tail feathers
+    ctx.fillStyle = "#7a3b1e";
+    ctx.beginPath();
+    ctx.moveTo(-12, 2);
+    ctx.lineTo(-26, -6);
+    ctx.lineTo(-23, 6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Animated wing
+    ctx.save();
+    ctx.translate(-3, 2);
+    ctx.rotate(flap - 0.2);
+    ctx.fillStyle = "#a65933";
+    ctx.strokeStyle = "#e6be6a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(-4, 0, 12, 6, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Cute round head
+    ctx.fillStyle = "#8c4a27";
+    ctx.strokeStyle = "#e6be6a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(2, -14, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Small hat
+    ctx.fillStyle = "#3a4d6b";
+    ctx.strokeStyle = "#f0cf7b";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(2, -23, 13, 3.5, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-5, -33, 14, 10, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Beak
+    ctx.fillStyle = "#f5c451";
+    ctx.beginPath();
+    ctx.moveTo(13, -15);
+    ctx.lineTo(22, -12);
+    ctx.lineTo(13, -9);
+    ctx.closePath();
+    ctx.fill();
+
+    // Eye & rosy cheek
+    ctx.fillStyle = "#fff7e0";
+    ctx.beginPath();
+    ctx.arc(7, -16, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1e130c";
+    ctx.beginPath();
+    ctx.arc(8, -16, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 130, 130, 0.55)";
+    ctx.beginPath();
+    ctx.arc(5, -11, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function render() {
     drawAtticBackground();
     drawChimes();
     drawCuckooGyroscope();
+    drawPlayerBird();
     drawBirdPreview();
   }
 
@@ -655,14 +800,18 @@
   window.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = true;
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = true;
     if ((e.key === "p" || e.key === "P") && (gameState === STATE.PLAYING || gameState === STATE.PAUSED)) {
-      setState(gameState === STATE.PLAYING ? STATE.PAUSED : STATE.PLAYING);
+      setState(gameState === STATE.PLAYING ? STATE.PAUSED : STATE.PAUSED === gameState ? STATE.PLAYING : STATE.PAUSED);
     }
   });
 
   window.addEventListener("keyup", (e) => {
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = false;
+    if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = false;
   });
 
   startBtn.addEventListener("click", startGame);
