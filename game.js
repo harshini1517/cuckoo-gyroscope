@@ -3,6 +3,8 @@
   const ctx = canvas.getContext("2d");
 
   const hud = document.getElementById("hud");
+  const timeValue = document.getElementById("timeValue");
+  const objectiveValue = document.getElementById("objectiveValue");
   const scoreValue = document.getElementById("scoreValue");
   const balanceFill = document.getElementById("balanceFill");
   const battery1Fill = document.getElementById("battery1Fill");
@@ -137,6 +139,7 @@
     ],
     routeUnlocked: false,
     stabilizeProgress: 0,
+    timeLeft: 60,
   };
 
   function initDecorations() {
@@ -181,6 +184,10 @@
     game.platforms[1].angle = -0.2;
     game.routeUnlocked = false;
     game.stabilizeProgress = 0;
+    game.timeLeft = 60;
+    timeValue.textContent = "60s";
+    timeValue.style.color = "#fff6df";
+    objectiveValue.textContent = "0/10 • Locked";
     player.x = width * 0.5;
     player.y = height * 0.54;
     player.vx = 0;
@@ -354,6 +361,23 @@
       }
     } else {
       game.stabilizeProgress = Math.max(0, game.stabilizeProgress - dt * 0.25);
+    }
+
+    // 60-second Level 1 countdown timer
+    game.timeLeft = Math.max(0, game.timeLeft - dt);
+    const secs = Math.ceil(game.timeLeft);
+    timeValue.textContent = `${secs}s`;
+    timeValue.style.color = secs <= 10 ? "#ff7b6b" : "#fff6df";
+
+    const routeText = game.routeUnlocked ? "Unlocked" : "Locked";
+    objectiveValue.textContent = `${Math.min(game.score, 10)}/10 • ${routeText}`;
+
+    if (game.timeLeft <= 0) {
+      endTitle.textContent = "Time's Up!";
+      endMessage.textContent = "The 60-second clockwork spring ran out before Level 1 was completed.";
+      finalScore.textContent = String(game.score);
+      setState(STATE.GAME_OVER);
+      return;
     }
 
     // Level 1 Complete condition: Route unlocked + 10 Chimes collected
