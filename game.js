@@ -120,7 +120,7 @@
     dashTimer: 0,
     battery1: 100,
     battery2: 100,
-    dashCost: 40,
+    dashCost: 45,
   };
 
   const game = {
@@ -300,14 +300,16 @@
 
       // Slowly recharge batteries when not dashing
       if (player.battery1 < 100) {
-        player.battery1 = Math.min(100, player.battery1 + 8 * dt);
+        player.battery1 = Math.min(100, player.battery1 + 4 * dt);
       } else if (player.battery2 < 100) {
-        player.battery2 = Math.min(100, player.battery2 + 8 * dt);
+        player.battery2 = Math.min(100, player.battery2 + 4 * dt);
       }
     }
 
     battery1Fill.style.width = `${Math.round(player.battery1)}%`;
     battery2Fill.style.width = `${Math.round(player.battery2)}%`;
+    battery1Fill.classList.toggle("battery-low", player.battery1 < 30);
+    battery2Fill.classList.toggle("battery-low", player.battery2 < 30);
 
     player.x += player.vx * dt;
     player.y += player.vy * dt;
@@ -468,6 +470,18 @@
       if (dx * dx + dy * dy < 38 * 38) {
         game.score += game.chimeSynced ? 2 : 1;
         scoreValue.textContent = String(game.score);
+
+        // Energy recovery opportunity from collecting chimes
+        let recover = game.chimeSynced ? 28 : 18;
+        if (player.battery1 < 100) {
+          const add1 = Math.min(100 - player.battery1, recover);
+          player.battery1 += add1;
+          recover -= add1;
+        }
+        if (recover > 0 && player.battery2 < 100) {
+          player.battery2 = Math.min(100, player.battery2 + recover);
+        }
+
         playChimeSound(game.chimeSynced ? 880 : 660, 0.4);
         game.chimes.splice(i, 1);
         continue;

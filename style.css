@@ -183,6 +183,20 @@ body {
   transition: width 0.08s linear;
 }
 
+.battery-fill.battery-low {
+  background: linear-gradient(90deg, #c93b2b, #ff7b47);
+  animation: batteryPulse 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes batteryPulse {
+  from {
+    filter: brightness(0.9);
+  }
+  to {
+    filter: brightness(1.35);
+  }
+}
+
 .overlay {
   position: absolute;
   inset: 0;
