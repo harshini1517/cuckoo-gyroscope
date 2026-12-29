@@ -356,9 +356,16 @@
     const avgTilt = (Math.abs(game.tilt) + Math.abs(game.innerTilt)) * 0.5;
     balanceFill.style.width = `${Math.round(Math.max(0, 1 - avgTilt / game.maxTilt) * 100)}%`;
 
-    // Chime synchronization puzzle: align both gimbal rings near the pendulum's harmonic center
-    const syncTolerance = 0.14;
-    game.chimeSynced = Math.abs(game.tilt) < syncTolerance && Math.abs(game.innerTilt) < syncTolerance;
+    // Chime synchronization puzzle: static center in Level 1, dynamic pendulum-tracking target in Level 2
+    const syncTolerance = game.level === 1 ? 0.14 : 0.1;
+    const syncTargetOuter = game.level === 1 ? 0 : Math.sin(game.bobPhase * 0.7) * 0.35;
+    const syncTargetInner = game.level === 1 ? 0 : Math.cos(game.bobPhase * 0.9) * 0.35;
+    game.syncTargetOuter = syncTargetOuter;
+    game.syncTargetInner = syncTargetInner;
+
+    game.chimeSynced =
+      Math.abs(game.tilt - syncTargetOuter) < syncTolerance &&
+      Math.abs(game.innerTilt - syncTargetInner) < syncTolerance;
     if (game.chimeSynced && !game.wasSynced) {
       playSyncChord();
     }
@@ -380,15 +387,18 @@
       plat.angle += (targetAngle - plat.angle) * Math.min(1, dt * (game.chimeSynced ? 3.2 : 1.4));
     }
 
-    const bothLevel = game.platforms.every((p) => Math.abs(p.angle) < 0.08);
-    if (bothLevel) {
-      game.stabilizeProgress = Math.min(1, game.stabilizeProgress + dt * 0.55);
+    const levelThresh = game.level === 1 ? 0.08 : 0.06;
+    const allLevel = game.platforms.every((p) => Math.abs(p.angle) < levelThresh);
+    if (allLevel) {
+      const fillRate = game.level === 1 ? 0.55 : 0.35;
+      game.stabilizeProgress = Math.min(1, game.stabilizeProgress + dt * fillRate);
       if (game.stabilizeProgress >= 1 && !game.routeUnlocked) {
         game.routeUnlocked = true;
         playSyncChord();
       }
     } else {
-      game.stabilizeProgress = Math.max(0, game.stabilizeProgress - dt * 0.25);
+      const decayRate = game.level === 1 ? 0.25 : 0.4;
+      game.stabilizeProgress = Math.max(0, game.stabilizeProgress - dt * decayRate);
     }
 
     // 60-second Level 1 countdown timer
@@ -882,7 +892,11 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     const syncLabel = game.chimeSynced ? " ★ SYNCED (2x)" : "";
-    ctx.fillText(`Outer: ${outerDeg}° | Inner: ${innerDeg}°${syncLabel}`, 0, 92);
+    const targetInfo =
+      game.level === 2 && !game.chimeSynced
+        ? ` (T: ${Math.round(((game.syncTargetOuter || 0) * 180) / Math.PI)}°/${Math.round(((game.syncTargetInner || 0) * 180) / Math.PI)}°)`
+        : "";
+    ctx.fillText(`Outer: ${outerDeg}° | Inner: ${innerDeg}°${syncLabel}${targetInfo}`, 0, 92);
 
     ctx.restore();
   }
