@@ -107,27 +107,31 @@
       <!-- Victory Overlay -->
       <div id="victoryOverlay" class="overlay hidden">
         <div class="parchment-card">
-          <div class="start-badge">Objective Completed</div>
-          <h2>Congratulations!</h2>
-          <p class="story-text">
+          <div id="victoryBadge" class="start-badge">Objective Completed</div>
+          <h2 id="victoryTitle">Congratulations!</h2>
+          <p id="victoryMessage" class="story-text">
             You synchronized the clockmaker's gyroscope, stabilized the platforms,
             and cleared the cuckoo's route!
           </p>
           <p class="final-score">Chimes Collected: <strong id="victoryScore">0</strong></p>
           <div class="btn-row">
             <button id="nextLevelBtn" class="brass-btn primary" type="button">Continue to Level 2</button>
-            <button id="replayLevelBtn" class="brass-btn" type="button">Replay</button>
+            <button id="replayLevelBtn" class="brass-btn" type="button">Play Again</button>
+            <button id="winMainMenuBtn" class="brass-btn" type="button">Main Menu</button>
           </div>
         </div>
       </div>
 
-      <!-- Failure / Time's Up Overlay -->
+      <!-- Failure / Lose Overlay -->
       <div id="gameOverOverlay" class="overlay hidden">
         <div class="parchment-card">
           <h2 id="endTitle">Time's Up!</h2>
-          <p id="endMessage" class="story-text">The 60-second clockwork spring ran out before the objective was completed.</p>
+          <p id="endMessage" class="story-text">The clockwork spring ran out before the objective was completed.</p>
           <p class="final-score">Chimes Collected: <strong id="finalScore">0</strong></p>
-          <button id="restartBtn" class="brass-btn primary" type="button">Retry Level</button>
+          <div class="btn-row">
+            <button id="restartBtn" class="brass-btn primary" type="button">Restart Level</button>
+            <button id="loseMainMenuBtn" class="brass-btn" type="button">Main Menu</button>
+          </div>
         </div>
       </div>
     </main>

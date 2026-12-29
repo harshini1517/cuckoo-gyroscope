@@ -13,13 +13,17 @@
   const instructionsOverlay = document.getElementById("instructionsOverlay");
   const pauseOverlay = document.getElementById("pauseOverlay");
   const victoryOverlay = document.getElementById("victoryOverlay");
+  const victoryTitle = document.getElementById("victoryTitle");
+  const victoryMessage = document.getElementById("victoryMessage");
   const victoryScore = document.getElementById("victoryScore");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const replayLevelBtn = document.getElementById("replayLevelBtn");
+  const winMainMenuBtn = document.getElementById("winMainMenuBtn");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const endTitle = document.getElementById("endTitle");
   const endMessage = document.getElementById("endMessage");
   const finalScore = document.getElementById("finalScore");
+  const loseMainMenuBtn = document.getElementById("loseMainMenuBtn");
   const birdPreviewCanvas = document.getElementById("birdPreviewCanvas");
   const birdCtx = birdPreviewCanvas ? birdPreviewCanvas.getContext("2d") : null;
 
@@ -213,6 +217,10 @@
     timeValue.textContent = `${game.timeLeft}s`;
     timeValue.style.color = "#fff6df";
     objectiveValue.textContent = `L${level}: 0/${game.targetChimes} • Locked`;
+    game.chimeSynced = false;
+    game.wasSynced = false;
+    game.syncTargetOuter = 0;
+    game.syncTargetInner = 0;
     player.x = width * 0.5;
     player.y = height * 0.54;
     player.vx = 0;
@@ -221,10 +229,20 @@
     player.dashTimer = 0;
     player.battery1 = 100;
     player.battery2 = 100;
+    keys.left = false;
+    keys.right = false;
+    keys.up = false;
+    keys.down = false;
+    keys.outerLeft = false;
+    keys.outerRight = false;
+    keys.innerLeft = false;
+    keys.innerRight = false;
     scoreValue.textContent = "0";
     balanceFill.style.width = "100%";
     battery1Fill.style.width = "100%";
     battery2Fill.style.width = "100%";
+    battery1Fill.classList.remove("battery-low");
+    battery2Fill.classList.remove("battery-low");
   }
 
   function setState(nextState) {
@@ -423,6 +441,12 @@
 
     // Level Complete condition: Route unlocked + target Chimes collected
     if (game.routeUnlocked && game.score >= game.targetChimes) {
+      victoryTitle.textContent = game.level === 1 ? "Level 1 Complete!" : "Level 2 Complete!";
+      victoryMessage.textContent =
+        game.level === 1
+          ? "You synchronized the gyroscope, stabilized the platforms, and cleared the route!"
+          : "You mastered the clockmaker's attic, dodged the cuckoo weights, and synchronized every chime!";
+      nextLevelBtn.classList.toggle("hidden", game.level !== 1);
       victoryScore.textContent = String(game.score);
       playSyncChord();
       setState(STATE.VICTORY);
@@ -1308,6 +1332,14 @@
   restartBtn.addEventListener("click", () => startGame(game.level));
   nextLevelBtn.addEventListener("click", () => startGame(2));
   replayLevelBtn.addEventListener("click", () => startGame(game.level));
+  winMainMenuBtn.addEventListener("click", () => {
+    resetGame(1);
+    setState(STATE.MENU);
+  });
+  loseMainMenuBtn.addEventListener("click", () => {
+    resetGame(1);
+    setState(STATE.MENU);
+  });
 
   resizeCanvas();
   setState(STATE.MENU);
