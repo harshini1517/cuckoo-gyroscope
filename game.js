@@ -39,11 +39,16 @@
     right: false,
     up: false,
     down: false,
+    outerLeft: false,
+    outerRight: false,
+    innerLeft: false,
+    innerRight: false,
   };
 
   const mouse = {
     active: false,
     normX: 0, // -1 (left) to +1 (right)
+    normY: 0, // -1 (top) to +1 (bottom)
   };
 
   const player = {
@@ -58,7 +63,8 @@
 
   const game = {
     score: 0,
-    tilt: 0, // radians, -maxTilt to +maxTilt
+    tilt: 0, // Outer gimbal ring angle (radians)
+    innerTilt: 0, // Inner gimbal ring angle (radians)
     tiltVel: 0,
     maxTilt: 0.72,
     spinAngle: 0,
@@ -101,6 +107,7 @@
   function resetGame() {
     game.score = 0;
     game.tilt = 0;
+    game.innerTilt = 0;
     game.tiltVel = 0;
     game.spinAngle = 0;
     game.chimeTimer = 0.6;
@@ -203,12 +210,30 @@
       if (player.vy > 0) player.vy = 0;
     }
 
-    // Mouse-based gyroscope control (smoothly tilts toward mouse X)
-    const targetTilt = mouse.active
-      ? mouse.normX * game.maxTilt
-      : Math.sin(game.bobPhase * 0.9) * 0.14;
-    game.tilt += (targetTilt - game.tilt) * Math.min(1, dt * 8);
-    balanceFill.style.width = `${Math.round(Math.max(0, 1 - Math.abs(game.tilt) / game.maxTilt) * 100)}%`;
+    // Two-node gimbal ring control (Mouse X/Y or Q/E & Z/C)
+    const outerKeyDir = (keys.outerRight ? 1 : 0) - (keys.outerLeft ? 1 : 0);
+    const innerKeyDir = (keys.innerRight ? 1 : 0) - (keys.innerLeft ? 1 : 0);
+
+    if (outerKeyDir !== 0) {
+      game.tilt = Math.max(-game.maxTilt, Math.min(game.maxTilt, game.tilt + outerKeyDir * 1.8 * dt));
+    } else if (mouse.active) {
+      const targetOuter = mouse.normX * game.maxTilt;
+      game.tilt += (targetOuter - game.tilt) * Math.min(1, dt * 8);
+    } else {
+      game.tilt += (Math.sin(game.bobPhase * 0.9) * 0.14 - game.tilt) * Math.min(1, dt * 3);
+    }
+
+    if (innerKeyDir !== 0) {
+      game.innerTilt = Math.max(-game.maxTilt, Math.min(game.maxTilt, game.innerTilt + innerKeyDir * 2.1 * dt));
+    } else if (mouse.active) {
+      const targetInner = mouse.normY * game.maxTilt;
+      game.innerTilt += (targetInner - game.innerTilt) * Math.min(1, dt * 8);
+    } else {
+      game.innerTilt += (Math.cos(game.bobPhase * 1.1) * 0.16 - game.innerTilt) * Math.min(1, dt * 3);
+    }
+
+    const avgTilt = (Math.abs(game.tilt) + Math.abs(game.innerTilt)) * 0.5;
+    balanceFill.style.width = `${Math.round(Math.max(0, 1 - avgTilt / game.maxTilt) * 100)}%`;
 
     // Spawn and update golden chimes
     game.chimeTimer -= dt;
@@ -517,71 +542,117 @@
   }
 
   function drawCuckooGyroscope() {
-    const cx = width * 0.5 + Math.sin(game.tilt) * 70;
-    const cy = height * 0.62 + Math.sin(game.bobPhase) * 4;
+    const cx = width * 0.5 + Math.sin(game.tilt) * 45;
+    const cy = height * 0.62 + Math.sin(game.bobPhase) * 3;
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(game.tilt);
 
-    // Gyroscope stand / spindle
-    ctx.strokeStyle = "#b8873c";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(0, -48);
-    ctx.lineTo(0, 54);
-    ctx.stroke();
-
-    // Outer brass gimbal ring
-    ctx.strokeStyle = "#e6be6a";
+    // Base stand & central spindle
+    ctx.strokeStyle = "#8e6322";
     ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.moveTo(0, -64);
+    ctx.lineTo(0, 68);
     ctx.stroke();
+
+    ctx.fillStyle = "#4d301d";
+    ctx.strokeStyle = "#c59545";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-34, 62, 68, 12, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // --- NODE 1: OUTER GIMBAL RING (Brass) ---
+    ctx.save();
+    ctx.rotate(game.tilt);
+
+    // Outer ring body
+    ctx.strokeStyle = "#e6be6a";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, 0, 52, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Degree tick marks on outer ring
+    ctx.strokeStyle = "rgba(44, 28, 16, 0.7)";
+    ctx.lineWidth = 1.5;
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 48, Math.sin(a) * 48);
+      ctx.lineTo(Math.cos(a) * 56, Math.sin(a) * 56);
+      ctx.stroke();
+    }
+
+    // Outer ring rotation indicator needle (top)
+    ctx.fillStyle = "#fff1c2";
+    ctx.beginPath();
+    ctx.arc(0, -52, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pivot nodes connecting Outer & Inner rings
+    for (const px of [-46, 46]) {
+      ctx.fillStyle = "#f0cf7b";
+      ctx.strokeStyle = "#5c3b16";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // --- NODE 2: INNER GIMBAL RING (Copper-Gold) ---
+    ctx.save();
+    ctx.rotate(game.innerTilt);
+
+    ctx.strokeStyle = "#d97b43";
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 36, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner ring rotation indicator needle
+    ctx.fillStyle = "#ffd6a8";
+    ctx.beginPath();
+    ctx.arc(36, 0, 4.5, 0, Math.PI * 2);
+    ctx.fill();
 
     // Spinning inner flywheel
     ctx.save();
     ctx.scale(Math.cos(game.spinAngle), 1);
     ctx.strokeStyle = "#f7dc94";
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.arc(0, 0, 23, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
 
-    // Mechanical Cuckoo perched on top
-    ctx.save();
-    ctx.translate(0, -52);
-    // Body
-    ctx.fillStyle = "#8c4a27";
-    ctx.strokeStyle = "#d9a95b";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 16, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Head
-    ctx.beginPath();
-    ctx.arc(10, -10, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Brass beak
+    // Central core hub
     ctx.fillStyle = "#f0cf7b";
     ctx.beginPath();
-    ctx.moveTo(18, -11);
-    ctx.lineTo(27, -8);
-    ctx.lineTo(18, -5);
-    ctx.closePath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Eye
-    ctx.fillStyle = "#fff5d6";
+    ctx.restore(); // end Inner Ring
+    ctx.restore(); // end Outer Ring
+
+    // Visual angle feedback badge below gyroscope
+    const outerDeg = Math.round((game.tilt * 180) / Math.PI);
+    const innerDeg = Math.round((game.innerTilt * 180) / Math.PI);
+    ctx.fillStyle = "rgba(30, 19, 12, 0.78)";
+    ctx.strokeStyle = "rgba(197, 149, 69, 0.65)";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(12, -12, 2.2, 0, Math.PI * 2);
+    ctx.roundRect(-86, 80, 172, 24, 6);
     ctx.fill();
-    ctx.restore();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f7deb0";
+    ctx.font = "12px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`Outer: ${outerDeg}°  |  Inner: ${innerDeg}°`, 0, 92);
 
     ctx.restore();
   }
@@ -822,6 +893,10 @@
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = true;
     if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = true;
+    if (e.key === "q" || e.key === "Q") keys.outerLeft = true;
+    if (e.key === "e" || e.key === "E") keys.outerRight = true;
+    if (e.key === "z" || e.key === "Z") keys.innerLeft = true;
+    if (e.key === "c" || e.key === "C") keys.innerRight = true;
     if ((e.key === "p" || e.key === "P") && (gameState === STATE.PLAYING || gameState === STATE.PAUSED)) {
       setState(gameState === STATE.PLAYING ? STATE.PAUSED : STATE.PAUSED === gameState ? STATE.PLAYING : STATE.PAUSED);
     }
@@ -832,12 +907,18 @@
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keys.up = false;
     if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") keys.down = false;
+    if (e.key === "q" || e.key === "Q") keys.outerLeft = false;
+    if (e.key === "e" || e.key === "E") keys.outerRight = false;
+    if (e.key === "z" || e.key === "Z") keys.innerLeft = false;
+    if (e.key === "c" || e.key === "C") keys.innerRight = false;
   });
 
   canvas.addEventListener("mousemove", (e) => {
     const rect = canvas.getBoundingClientRect();
     const relX = (e.clientX - rect.left) / rect.width;
+    const relY = (e.clientY - rect.top) / rect.height;
     mouse.normX = Math.max(-1, Math.min(1, relX * 2 - 1));
+    mouse.normY = Math.max(-1, Math.min(1, relY * 2 - 1));
     mouse.active = true;
   });
 
